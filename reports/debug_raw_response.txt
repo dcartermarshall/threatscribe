@@ -1,0 +1,371 @@
+```json
+{
+  "executive_summary": "On April 30, three radiology staff members (mwhitfield, jchen, rgarcia) were victims of a coordinated phishing attack that harvested their Microsoft 365 credentials through a fake 'PACS credential expiration' email linking to a lookalike portal (kuhealth-portal.bad). The attacker, operating from an IP address geolocated to the Netherlands, successfully authenticated to Microsoft Graph via OAuth device code flow and accessed, then downloaded, multiple files containing patient health information including a patient roster and prior authorization records totaling approximately 9.4 MB of apparent PHI. All three accounts were subsequently locked out, likely as the attacker changed passwords to maintain access, triggering help desk tickets that initiated the investigation.",
+  "incident_classification": {
+    "category": "Credential Compromise with Data Exfiltration",
+    "severity": "Critical",
+    "confidence": "High",
+    "rationale": "Confirmed credential compromise of three accounts via phishing and OAuth device code flow abuse, with direct evidence of PHI-bearing files downloaded from SharePoint by the threat actor IP (185.234.218.17). Active data exfiltration is confirmed; accounts were locked out indicating attacker may have changed credentials. All three MITRE phases — initial access, persistence, and exfiltration — are evidenced in logs. Critical severity is warranted per active exfiltration threshold."
+  },
+  "timeline": [
+    {
+      "timestamp": "2026-04-30T08:14:22",
+      "event": "Phishing email delivered to radiology-team@kuhealth.org distribution list from threat actor IP 185.234.218.17, spoofing address it-helpdesk@kuhealth-portal.bad. Subject claimed urgent PACS credential expiration requiring re-authentication.",
+      "source": "combined.log line [1-2]: mailgw01 postfix/smtpd[18472]",
+      "significance": "Initial access vector. The email was sent to a distribution list of at least 12 recipients, maximizing exposure across the radiology department."
+    },
+    {
+      "timestamp": "2026-04-30T08:14:23",
+      "event": "Mail gateway DMARC, DKIM, and SPF checks all failed for kuhealth-portal.bad, disposition was 'quarantine'; however, a recipient policy allow-list override permitted delivery. Spam score of 4.2 was below the required 5.0 threshold.",
+      "source": "combined.log lines [3-4]: mailgw01 opendmarc[2031], amavis[19821]",
+      "significance": "Critical control failure: an allow-list bypass circumvented DMARC quarantine and near-threshold spam scoring, enabling delivery of a clearly fraudulent email. This represents a misconfiguration that directly enabled the attack."
+    },
+    {
+      "timestamp": "2026-04-30T08:31:12",
+      "event": "User mwhitfield (from internal host 10.42.18.117) clicked phishing link and loaded the fake SSO login page at kuhealth-portal.bad, pre-populated with their username.",
+      "source": "combined.log line [8]: proxy03 squid[7821]",
+      "significance": "First user to interact with the phishing page; confirms link delivery and user click-through."
+    },
+    {
+      "timestamp": "2026-04-30T08:31:48",
+      "event": "mwhitfield submitted credentials via POST to kuhealth-portal.bad/sso/auth, sending authentication data directly to the threat actor's server.",
+      "source": "combined.log line [9]: proxy03 squid[7821]",
+      "significance": "Credential harvesting confirmed for mwhitfield. The 200 OK response indicates data was accepted by the attacker's server."
+    },
+    {
+      "timestamp": "2026-04-30T08:32:01",
+      "event": "User jchen (from internal host 10.42.21.084) loaded the fake SSO login page pre-populated with their username.",
+      "source": "combined.log line [10]: proxy03 squid[7821]",
+      "significance": "Second user ensnared by the phishing campaign."
+    },
+    {
+      "timestamp": "2026-04-30T08:32:34",
+      "event": "jchen submitted credentials via POST to kuhealth-portal.bad/sso/auth.",
+      "source": "combined.log line [11]: proxy03 squid[7821]",
+      "significance": "Credential harvesting confirmed for jchen."
+    },
+    {
+      "timestamp": "2026-04-30T08:33:09",
+      "event": "User rgarcia (from internal host 10.42.19.052) loaded the fake SSO login page pre-populated with their username.",
+      "source": "combined.log line [12]: proxy03 squid[7821]",
+      "significance": "Third user ensnared; the three credential harvests occurred across approximately 2 minutes, suggesting rapid sequential targeting consistent with a single-actor or automated kit."
+    },
+    {
+      "timestamp": "2026-04-30T08:33:52",
+      "event": "rgarcia submitted credentials via POST to kuhealth-portal.bad/sso/auth.",
+      "source": "combined.log line [13]: proxy03 squid[7821]",
+      "significance": "Credential harvesting confirmed for rgarcia. All three victims' credentials were in attacker hands by 08:33:52."
+    },
+    {
+      "timestamp": "2026-04-30T08:47:33",
+      "event": "Attacker (IP 185.234.218.17, Netherlands) authenticated to Microsoft Graph API as mwhitfield@kuhealth.org via OAuth device code flow with only single-factor authentication. Conditional Access was not applied.",
+      "source": "combined.log line [15]: azuread-signin[evt]",
+      "significance": "Confirms attacker successfully used harvested credentials to obtain a Microsoft Graph API token. OAuth device code flow abuse is a well-known technique (T1528) to bypass MFA and acquire persistent tokens. Conditional Access not applied is a second control failure."
+    },
+    {
+      "timestamp": "2026-04-30T08:48:11",
+      "event": "Attacker authenticated to Microsoft Graph API as jchen@kuhealth.org via OAuth device code flow, single-factor only.",
+      "source": "combined.log line [16]: azuread-signin[evt]",
+      "significance": "Attacker now holds valid Graph tokens for a second account."
+    },
+    {
+      "timestamp": "2026-04-30T08:48:49",
+      "event": "Attacker authenticated to Microsoft Graph API as rgarcia@kuhealth.org via OAuth device code flow, single-factor only.",
+      "source": "combined.log line [17]: azuread-signin[evt]",
+      "significance": "Attacker holds valid Graph tokens for all three compromised accounts within approximately 14 minutes of credential harvesting."
+    },
+    {
+      "timestamp": "2026-04-30T08:51:02",
+      "event": "Attacker accessed 412 email items in mwhitfield's inbox using Microsoft Graph, searching specifically for terms 'patient', 'MRN', 'radiology', 'DICOM', and 'prior auth'.",
+      "source": "combined.log line [19]: m365-audit[evt] Operation=MailItemsAccessed",
+      "significance": "Targeted reconnaissance of PHI-relevant email content. The specific search terms indicate the attacker knew this was a healthcare environment and was deliberately seeking patient health information."
+    },
+    {
+      "timestamp": "2026-04-30T08:53:40",
+      "event": "Attacker created an inbox rule named 'zzz_archive' in mwhitfield's mailbox to silently move and mark-as-read any emails from security@kuhealth.org, help@kuhealth.org, and abuse@kuhealth.org — the organization's security and abuse reporting addresses.",
+      "source": "combined.log line [20]: m365-audit[evt] Operation=New-InboxRule",
+      "significance": "Classic persistence and defense evasion technique: the attacker is suppressing security notifications and password reset alerts to extend the window of undetected access and prevent mwhitfield from seeing account compromise warnings."
+    },
+    {
+      "timestamp": "2026-04-30T08:54:18",
+      "event": "Attacker granted jchen@kuhealth.org FullAccess permissions to mwhitfield's mailbox using mwhitfield's compromised credentials.",
+      "source": "combined.log line [21]: m365-audit[evt] Operation=Add-MailboxPermission",
+      "significance": "Persistence mechanism and potential lateral movement setup: by granting cross-account access, the attacker can maintain mailbox access even if mwhitfield's token is revoked, using the jchen account as a fallback."
+    },
+    {
+      "timestamp": "2026-04-30T09:02:14",
+      "event": "Attacker accessed the SharePoint file '2026-Q1_Patient_Roster_PHI.xlsx' on the Radiology site using jchen's compromised account.",
+      "source": "combined.log line [23]: m365-audit[evt] Operation=FileAccessed",
+      "significance": "First confirmed access to a file explicitly named as PHI-containing. Filename directly indicates a patient roster with PHI."
+    },
+    {
+      "timestamp": "2026-04-30T09:02:47",
+      "event": "Attacker downloaded '2026-Q1_Patient_Roster_PHI.xlsx' (4.82 MB) from the Radiology SharePoint site using jchen's account.",
+      "source": "combined.log line [24]: m365-audit[evt] Operation=FileDownloaded",
+      "significance": "Confirmed PHI exfiltration. File name and size (~4.82 MB) suggest a substantial patient dataset was transferred to the attacker."
+    },
+    {
+      "timestamp": "2026-04-30T09:03:21",
+      "event": "Attacker downloaded 'DICOM_export_logs_March2026.csv' (1.84 MB) from the Radiology SharePoint site using jchen's account.",
+      "source": "combined.log line [25]: m365-audit[evt] Operation=FileDownloaded",
+      "significance": "DICOM export logs may contain patient identifiers, study metadata, and imaging history — potentially PHI or data that could facilitate further targeting."
+    },
+    {
+      "timestamp": "2026-04-30T09:04:55",
+      "event": "Attacker downloaded 'prior_auth_appeals_PHI.xlsx' (2.74 MB) from the Radiology SharePoint site using rgarcia's account.",
+      "source": "combined.log line [26]: m365-audit[evt] Operation=FileDownloaded",
+      "significance": "Second explicitly PHI-labeled file exfiltrated. Prior authorization appeals typically contain diagnosis codes, treatment plans, patient demographics, and insurance data — highly sensitive PHI."
+    },
+    {
+      "timestamp": "2026-04-30T09:18:02",
+      "event": "mwhitfield reports account lockout to help desk (INC0048213); describes third unsuccessful self-service reset attempt.",
+      "source": "combined.log line [28]: helpdesk-ticket[INC0048213]",
+      "significance": "Indicates the attacker likely changed the account password after exfiltration, locking out the legitimate user. The repeated failed self-service resets suggest the attacker's new password was used to preempt recovery."
+    },
+    {
+      "timestamp": "2026-04-30T09:19:34",
+      "event": "jchen reports account lockout to help desk (INC0048214).",
+      "source": "combined.log line [29]: helpdesk-ticket[INC0048214]",
+      "significance": "Pattern confirmed across second account — attacker locked out legitimate users after completing exfiltration."
+    },
+    {
+      "timestamp": "2026-04-30T09:21:11",
+      "event": "rgarcia reports account lockout (INC0048216); help desk recognizes pattern and escalates to SOC.",
+      "source": "combined.log line [30]: helpdesk-ticket[INC0048216]",
+      "significance": "SOC notification triggered. By this point, exfiltration had already completed approximately 17 minutes prior. The lockout pattern prompted escalation, which is the correct detection pathway, but detection was reactive post-exfiltration."
+    }
+  ],
+  "indicators_of_compromise": {
+    "ip_addresses": [
+      {
+        "value": "185.234.218.17",
+        "context": "Threat actor external IP, geolocated to Netherlands (NL). Used as SMTP source for phishing email delivery, resolved destination for all phishing URLs via proxy, and source of all attacker Microsoft Graph/M365 API authentication and data exfiltration activity."
+      },
+      {
+        "value": "10.42.18.117",
+        "context": "Internal workstation — mwhitfield's endpoint; source of proxy connections to phishing site."
+      },
+      {
+        "value": "10.42.21.084",
+        "context": "Internal workstation — jchen's endpoint; source of proxy connections to phishing site. Note: .084 suffix is unusual octet notation — verify whether this is a logging artifact or actual IP."
+      },
+      {
+        "value": "10.42.19.052",
+        "context": "Internal workstation — rgarcia's endpoint; source of proxy connections to phishing site. Note: .052 octet is unusual notation — verify for logging artifact."
+      }
+    ],
+    "domains": [
+      {
+        "value": "kuhealth-portal.bad",
+        "context": "Attacker-controlled lookalike domain impersonating KU Health portal. Used to host phishing SSO credential harvesting pages and as sender domain for phishing emails. DMARC/DKIM/SPF all failed for this domain."
+      }
+    ],
+    "file_hashes": [],
+    "user_accounts": [
+      {
+        "value": "mwhitfield@kuhealth.org",
+        "context": "Compromised radiology staff account. Credentials harvested via phishing at 08:31. Attacker authenticated via device code flow, accessed 412 inbox items, created malicious inbox rule 'zzz_archive', granted jchen FullAccess to mailbox. Account subsequently locked out."
+      },
+      {
+        "value": "jchen@kuhealth.org",
+        "context": "Compromised radiology staff account. Credentials harvested via phishing at 08:32. Attacker authenticated via device code flow, downloaded two PHI-containing files from Radiology SharePoint (2026-Q1_Patient_Roster_PHI.xlsx and DICOM_export_logs_March2026.csv). Also granted FullAccess to mwhitfield's mailbox by attacker. Account subsequently locked out."
+      },
+      {
+        "value": "rgarcia@kuhealth.org",
+        "context": "Compromised radiology staff account. Credentials harvested via phishing at 08:33. Attacker authenticated via device code flow, downloaded PHI-containing file prior_auth_appeals_PHI.xlsx from Radiology SharePoint. Account subsequently locked out."
+      }
+    ],
+    "processes": [],
+    "other": [
+      {
+        "value": "https://kuhealth-portal.bad/sso/login?u=mwhitfield@kuhealth.org",
+        "context": "Phishing credential harvesting URL — pre-populated with victim username for mwhitfield."
+      },
+      {
+        "value": "https://kuhealth-portal.bad/sso/login?u=jchen@kuhealth.org",
+        "context": "Phishing credential harvesting URL — pre-populated with victim username for jchen."
+      },
+      {
+        "value": "https://kuhealth-portal.bad/sso/login?u=rgarcia@kuhealth.org",
+        "context": "Phishing credential harvesting URL — pre-populated with victim username for rgarcia."
+      },
+      {
+        "value": "https://kuhealth-portal.bad/sso/auth",
+        "context": "Phishing credential submission endpoint (POST target); received harvested credentials from all three victims."
+      },
+      {
+        "value": "OAuth device code flow — AppId 00000003-0000-0000-c000-000000000000 (Microsoft Graph)",
+        "context": "Attacker leveraged OAuth 2.0 device authorization grant flow to authenticate to Microsoft Graph without triggering standard interactive MFA prompts. Used for all three compromised accounts."
+      },
+      {
+        "value": "Inbox rule 'zzz_archive' on mwhitfield@kuhealth.org",
+        "context": "Malicious inbox rule created by attacker to suppress security notification emails from security@kuhealth.org, help@kuhealth.org, and abuse@kuhealth.org. Sorted to RSS Subscriptions folder and marked as read."
+      },
+      {
+        "value": "it-helpdesk@kuhealth-portal.bad",
+        "context": "Attacker-controlled sender address used to impersonate IT help desk in phishing email."
+      },
+      {
+        "value": "Message-ID: <14a8b2c3-1@kuhealth-portal.bad>",
+        "context": "Phishing email message identifier — use for mail gateway blocking and log correlation."
+      }
+    ]
+  },
+  "mitre_attack_mapping": [
+    {
+      "tactic": "TA0001 Initial Access",
+      "technique_id": "T1566.002",
+      "technique_name": "Phishing: Spearphishing Link",
+      "evidence": "Log lines [2][8][10][12]: Email from it-helpdesk@kuhealth-portal.bad delivered to radiology-team@kuhealth.org with subject 'URGENT: PACS credential expiration — re-authenticate today', followed by proxy logs showing all three users clicking personalized links to kuhealth-portal.bad/sso/login?u=<username>@kuhealth.org within 20 minutes of delivery."
+    },
+    {
+      "tactic": "TA0006 Credential Access",
+      "technique_id": "T1056.003",
+      "technique_name": "Input Capture: Web Portal Capture",
+      "evidence": "Log lines [9][11][13]: All three users submitted POST requests to https://kuhealth-portal.bad/sso/auth (HTTP 200 responses), indicating credentials were submitted to and accepted by the attacker-controlled phishing site."
+    },
+    {
+      "tactic": "TA0001 Initial Access",
+      "technique_id": "T1078.004",
+      "technique_name": "Valid Accounts: Cloud Accounts",
+      "evidence": "Log lines [15][16][17]: Attacker authenticated to Microsoft Graph (AppId 00000003-0000-0000-c000-000000000000) as all three users from IP 185.234.218.17 (Netherlands) with Status=Success, using harvested credentials."
+    },
+    {
+      "tactic": "TA0006 Credential Access",
+      "technique_id": "T1528",
+      "technique_name": "Steal Application Access Token",
+      "evidence": "Log lines [15][16][17]: ResultDescription='Token issued via OAuth device code flow' for all three accounts. The attacker abused the OAuth 2.0 device authorization grant (RFC 8628) to obtain persistent Microsoft Graph tokens, bypassing MFA as indicated by AuthenticationRequirement=singleFactorAuthentication and ConditionalAccessStatus=NotApplied."
+    },
+    {
+      "tactic": "TA0003 Persistence",
+      "technique_id": "T1098.002",
+      "technique_name": "Account Manipulation: Additional Email Delegate Permissions",
+      "evidence": "Log line [21]: Operation=Add-MailboxPermission from IP 185.234.218.17 granting jchen@kuhealth.org FullAccess to mwhitfield@kuhealth.org's mailbox, providing alternate mailbox access path if mwhitfield token is revoked."
+    },
+    {
+      "tactic": "TA0005 Defense Evasion",
+      "technique_id": "T1564.008",
+      "technique_name": "Hide Artifacts: Email Hiding Rules",
+      "evidence": "Log line [20]: Operation=New-InboxRule creating rule 'zzz_archive' from IP 185.234.218.17 to intercept and hide emails from security@kuhealth.org, help@kuhealth.org, and abuse@kuhealth.org by moving to RSS Subscriptions and marking as read."
+    },
+    {
+      "tactic": "TA0009 Collection",
+      "technique_id": "T1114.002",
+      "technique_name": "Email Collection: Remote Email Collection",
+      "evidence": "Log line [19]: Operation=MailItemsAccessed from IP 185.234.218.17 accessing 412 items in mwhitfield's Inbox with SearchTerms='patient,MRN,radiology,DICOM,prior auth', indicating targeted collection of healthcare-relevant email content via Microsoft Graph API."
+    },
+    {
+      "tactic": "TA0009 Collection",
+      "technique_id": "T1213.002",
+      "technique_name": "Data from Information Repositories: Sharepoint",
+      "evidence": "Log lines [23][24][25][26]: FileAccessed and FileDownloaded operations on kuhealth.sharepoint.com/sites/Radiology for three PHI-containing files across jchen and rgarcia accounts, all from IP 185.234.218.17."
+    },
+    {
+      "tactic": "TA0010 Exfiltration",
+      "technique_id": "T1567.002",
+      "technique_name": "Exfiltration Over Web Service: Exfiltration to Cloud Storage",
+      "evidence": "Log lines [24][25][26]: Three files totaling approximately 9.4 MB downloaded via Microsoft Graph/SharePoint API calls authenticated from attacker IP 185.234.218.17 — 2026-Q1_Patient_Roster_PHI.xlsx (4.82 MB), DICOM_export_logs_March2026.csv (1.84 MB), prior_auth_appeals_PHI.xlsx (2.74 MB). Exfiltration occurred over HTTPS to the attacker's IP via legitimate cloud service APIs, minimizing anomaly detection."
+    },
+    {
+      "tactic": "TA0007 Discovery",
+      "technique_id": "T1087.003",
+      "technique_name": "Account Discovery: Email Account",
+      "evidence": "Log line [19]: Targeted search of 412 mailbox items with healthcare-specific terms ('patient','MRN','radiology','DICOM','prior auth') indicates systematic discovery of PHI-relevant data within mwhitfield's mailbox prior to SharePoint exfiltration."
+    }
+  ],
+  "affected_assets": [
+    {
+      "asset": "mwhitfield@kuhealth.org",
+      "type": "User Account",
+      "impact": "Account fully compromised: credentials harvested, Microsoft Graph OAuth token issued to attacker, 412 inbox items accessed with targeted PHI search, malicious inbox rule created suppressing security notifications, FullAccess delegated to jchen, account locked out. Mailbox may still have delegated access from jchen account if not remediated."
+    },
+    {
+      "asset": "jchen@kuhealth.org",
+      "type": "User Account",
+      "impact": "Account fully compromised: credentials harvested, Microsoft Graph OAuth token issued to attacker. Used to download 2026-Q1_Patient_Roster_PHI.xlsx (4.82 MB) and DICOM_export_logs_March2026.csv (1.84 MB) from Radiology SharePoint. Also has attacker-granted FullAccess to mwhitfield's mailbox — this delegated permission persists independently. Account locked out."
+    },
+    {
+      "asset": "rgarcia@kuhealth.org",
+      "type": "User Account",
+      "impact": "Account fully compromised: credentials harvested, Microsoft Graph OAuth token issued to attacker. Used to download prior_auth_appeals_PHI.xlsx (2.74 MB) from Radiology SharePoint. Account locked out."
+    },
+    {
+      "asset": "10.42.18.117",
+      "type": "Workstation",
+      "impact": "mwhitfield's endpoint — connected to phishing site. Requires forensic review for credential caching, browser session artifacts, and potential malware delivery via phishing page."
+    },
+    {
+      "asset": "10.42.21.084",
+      "type": "Workstation",
+      "impact": "jchen's endpoint — connected to phishing site. Requires forensic review. Note: IP notation (.084) should be validated."
+    },
+    {
+      "asset": "10.42.19.052",
+      "type": "Workstation",
+      "impact": "rgarcia's endpoint — connected to phishing site. Requires forensic review. Note: IP notation (.052) should be validated."
+    },
+    {
+      "asset": "kuhealth.sharepoint.com/sites/Radiology",
+      "type": "Server",
+      "impact": "Three files containing apparent PHI downloaded by the attacker. Full audit of site permissions and additional file access by these accounts during the attack window is required to determine full exfiltration scope."
+    },
+    {
+      "asset": "mailgw01",
+      "type": "Network Device",
+      "impact": "Mail gateway allowed delivery of DMARC/DKIM/SPF-failing phishing email due to allow-list policy override. Allow-list policy requires immediate review and remediation."
+    },
+    {
+      "asset": "proxy03",
+      "type": "Network Device",
+      "impact": "Proxy permitted outbound connections to kuhealth-portal.bad (.bad TLD) without blocking. URL/domain categorization and TLD blocking policies require review."
+    }
+  ],
+  "phi_hipaa_exposure": {
+    "exposure_detected": true,
+    "details": "Three files with explicit PHI indicators in their names were exfiltrated from kuhealth.sharepoint.com/sites/Radiology to IP 185.234.218.17 (Netherlands): (1) '2026-Q1_Patient_Roster_PHI.xlsx' (4.82 MB) — filename suggests a quarterly patient roster explicitly labeled PHI; (2) 'DICOM_export_logs_March2026.csv' (1.84 MB) — DICOM export logs likely contain patient identifiers, study UIDs, modality data, and imaging metadata constituting PHI; (3) 'prior_auth_appeals_PHI.xlsx' (2.74 MB) — prior authorization appeal records typically contain patient demographics, diagnoses, treatment plans, and insurance information, explicitly labeled PHI. Total exfiltrated data volume: approximately 9.4 MB. Additionally, 412 email items were accessed in mwhitfield's inbox with targeted searches for 'patient', 'MRN', 'radiology', 'DICOM', and 'prior auth' — the scope of any PHI contained in those emails is unknown from available evidence. The radiology department context increases the likelihood that accessed data includes imaging study information, diagnostic results, and treatment-related PHI. Uncertainty: the actual contents of the exfiltrated files cannot be confirmed from log evidence alone; immediate review of file contents by Privacy Officer is required to confirm PHI categories and patient counts.",
+    "breach_notification_implications": "This incident presents significant indicators that a HIPAA reportable breach may have occurred under 45 CFR §§ 164.400-414. Specifically: confirmed acquisition by an unauthorized external party (IP in Netherlands) of files explicitly labeled as PHI from a healthcare-covered entity's systems, which constitutes a presumptive breach under the HIPAA Breach Notification Rule unless the covered entity can demonstrate a low probability that PHI was compromised using the four-factor risk assessment (45 CFR § 164.402). The 60-day breach notification clock may be triggered from the date the incident is treated as discovered. Immediate consultation with the Privacy Officer, Legal Counsel, and Compliance team is strongly recommended. The SOC should NOT make a definitive legal determination regarding breach notification obligations — this determination must be made by qualified Privacy and Legal personnel following a formal risk assessment. If breach is confirmed, notification to HHS Office for Civil Rights (OCR) and affected individuals will be required within 60 days; if more than 500 residents of any state are affected, media notice in that state is also required."
+  },
+  "containment_actions": [
+    {
+      "priority": "Immediate",
+      "action": "Revoke all active Microsoft 365 and Azure AD sessions and OAuth refresh tokens for mwhitfield@kuhealth.org, jchen@kuhealth.org, and rgarcia@kuhealth.org using 'Revoke-AzureADUserAllRefreshToken' or Entra ID admin console. This invalidates the device code flow tokens issued to the attacker.",
+      "owner": "IAM / Identity Team"
+    },
+    {
+      "priority": "Immediate",
+      "action": "Reset passwords for all three compromised accounts (mwhitfield, jchen, rgarcia) using a secure, out-of-band channel. Do not allow self-service reset until accounts are fully secured and MFA is enforced.",
+      "owner": "IAM / Identity Team"
+    },
+    {
+      "priority": "Immediate",
+      "action": "Remove the malicious inbox rule 'zzz_archive' from mwhitfield@kuhealth.org's mailbox immediately, and remove the FullAccess mailbox delegation granted to jchen@kuhealth.org on mwhitfield's mailbox.",
+      "owner": "IAM / M365 Administration"
+    },
+    {
+      "priority": "Immediate",
+      "action": "Block IP address 185.234.218.17 at perimeter firewall, web proxy (proxy03), and in Entra ID Named Locations / Conditional Access policies. Add kuhealth-portal.bad to DNS RPZ / proxy blocklist and email gateway deny list.",
+      "owner": "SOC / Network Ops"
+    },
+    {
+      "priority": "Immediate",
+      "action": "Notify the Privacy Officer and Legal Counsel of confirmed PHI file exfiltration to initiate HIPAA breach risk assessment under 45 CFR § 164.402. Preserve all log evidence in accordance with legal hold requirements.",
+      "owner": "SOC Lead / Compliance / Legal"
+    },
+    {
+      "priority": "Immediate",
+      "action": "Quarantine and perform forensic imaging of the three affected workstations (10.42.18.117, 10.42.21.084, 10.42.19.052) to determine if phishing page delivered secondary payloads, check for credential caching, and preserve evidence.",
+      "owner": "SOC / DFIR Team"
+    },
+    {
+      "priority": "Immediate",
+      "action": "Search all Microsoft 365 mailboxes for the phishing email (Message-ID: 14a8b2c3-1@kuhealth-portal.bad, sender: it-helpdesk@kuhealth-portal.bad, subject: 'URGENT: PACS credential expiration') and soft-delete from all 12 recipient mailboxes using M365 Compliance Center Content Search and Purge.",
+      "owner": "SOC / M365 Administration"
+    },
+    {
+      "priority": "Immediate",
+      "action": "Audit the full Radiology SharePoint site (kuhealth.sharepoint.com/sites/Radiology) unified audit log for all file access and download events from 185.234.218.17 and under all three compromised accounts for the full attack window to enumerate complete exfiltration scope — additional files may have been accessed that are not in the provided evidence.",
+      "owner": "SOC / M365 Administration"
+    },
+    {
+      "priority": "Short-term",
+      "action": "Enable and enforce Conditional Access policies requiring MFA for all users, with a Named Location policy blocking authentication from high-risk countries (Netherlands, and any others

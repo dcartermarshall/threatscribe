@@ -1,0 +1,31 @@
+2026-04-15 14:22:18 FILESRV02 Microsoft-Windows-Security-Auditing 4624 INFO An account was successfully logged on. Account Name: backup_admin Logon Type: 3 (Network) Source Network Address: 10.42.18.117 Workstation Name: WKS-RAD-042
+2026-04-15 14:22:21 FILESRV02 Microsoft-Windows-Security-Auditing 4672 INFO Special privileges assigned to new logon. Account Name: backup_admin Privileges: SeBackupPrivilege SeRestorePrivilege SeTakeOwnershipPrivilege
+2026-04-15 14:22:45 FILESRV02 Microsoft-Windows-Sysmon 1 INFO Process Create: Image: C:\Windows\System32\vssadmin.exe CommandLine: vssadmin.exe delete shadows /all /quiet ParentImage: C:\Windows\System32\cmd.exe User: KUHEALTH\backup_admin Hashes: SHA256=B17DD80BC972FF4290CDFC1DB27EAE7085FB1CF4E707210763B7B34F05076404
+2026-04-15 14:22:48 FILESRV02 Microsoft-Windows-Sysmon 1 INFO Process Create: Image: C:\Windows\System32\wbadmin.exe CommandLine: wbadmin.exe delete catalog -quiet User: KUHEALTH\backup_admin
+2026-04-15 14:22:51 FILESRV02 Microsoft-Windows-Sysmon 1 INFO Process Create: Image: C:\Windows\System32\bcdedit.exe CommandLine: bcdedit.exe /set {default} bootstatuspolicy ignoreallfailures User: KUHEALTH\backup_admin
+2026-04-15 14:22:53 FILESRV02 Microsoft-Windows-Sysmon 1 INFO Process Create: Image: C:\Windows\System32\bcdedit.exe CommandLine: bcdedit.exe /set {default} recoveryenabled no User: KUHEALTH\backup_admin
+2026-04-15 14:23:02 FILESRV02 Microsoft-Windows-Sysmon 1 INFO Process Create: Image: C:\Windows\System32\wevtutil.exe CommandLine: wevtutil.exe cl Security User: KUHEALTH\backup_admin
+2026-04-15 14:23:04 FILESRV02 Microsoft-Windows-Sysmon 1 INFO Process Create: Image: C:\Windows\System32\wevtutil.exe CommandLine: wevtutil.exe cl System User: KUHEALTH\backup_admin
+
+2026-04-15 14:23:18 FILESRV02 Microsoft-Windows-Sysmon 1 INFO Process Create: Image: C:\Users\Public\svchost.exe CommandLine: C:\Users\Public\svchost.exe -id=KU-HC-2026-0415 -path=D:\Shared -ext=.lockbit3 ParentImage: C:\Windows\System32\cmd.exe User: KUHEALTH\backup_admin Hashes: SHA256=7c4d8e2f9a3b6c1e5d8f2a4b7c9e3d6f1a8b4c7e2d5f9a3b6c1e8d4f7a2b5c9e MD5=8f3e2d1c0b9a8f7e6d5c4b3a29180716
+2026-04-15 14:23:20 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File created: C:\Users\Public\svchost.exe Process: cmd.exe Hashes: SHA256=7c4d8e2f9a3b6c1e5d8f2a4b7c9e3d6f1a8b4c7e2d5f9a3b6c1e8d4f7a2b5c9e
+
+2026-04-15 14:23:42 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File modified: D:\Shared\Radiology\PatientRecords\2026Q1.xlsx -> 2026Q1.xlsx.lockbit3 Process: svchost.exe (PID 4812)
+2026-04-15 14:23:42 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File modified: D:\Shared\Radiology\PatientRecords\2026Q2.xlsx -> 2026Q2.xlsx.lockbit3 Process: svchost.exe (PID 4812)
+2026-04-15 14:23:42 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File modified: D:\Shared\Radiology\PatientRecords\PriorAuth_Active.csv -> PriorAuth_Active.csv.lockbit3 Process: svchost.exe (PID 4812)
+2026-04-15 14:23:43 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File modified: D:\Shared\Pharmacy\Inventory\controlled_substances.xlsx -> controlled_substances.xlsx.lockbit3 Process: svchost.exe (PID 4812)
+2026-04-15 14:23:44 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File modified: D:\Shared\Cardiology\StudyResults\2026_clinical_trial_PHI.csv -> 2026_clinical_trial_PHI.csv.lockbit3 Process: svchost.exe (PID 4812)
+2026-04-15 14:23:45 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File modified: D:\Shared\HR\Personnel\employee_ssn_roster.xlsx -> employee_ssn_roster.xlsx.lockbit3 Process: svchost.exe (PID 4812)
+
+2026-04-15 14:24:01 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File created: D:\Shared\Radiology\PatientRecords\!RESTORE_FILES!.txt Process: svchost.exe (PID 4812) Size: 4218
+2026-04-15 14:24:02 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File created: D:\Shared\Pharmacy\Inventory\!RESTORE_FILES!.txt Process: svchost.exe (PID 4812) Size: 4218
+2026-04-15 14:24:03 FILESRV02 Microsoft-Windows-Sysmon 11 INFO File created: D:\Shared\Cardiology\StudyResults\!RESTORE_FILES!.txt Process: svchost.exe (PID 4812) Size: 4218
+
+2026-04-15 14:24:18 FILESRV02 Microsoft-Windows-Sysmon 3 INFO Network connection: Source: FILESRV02 (10.42.4.21) Destination: 91.219.236.18 Port: 443 Protocol: tcp ProcessImage: C:\Users\Public\svchost.exe
+2026-04-15 14:24:22 FILESRV02 Microsoft-Windows-Sysmon 3 INFO Network connection: Source: FILESRV02 (10.42.4.21) Destination: bigblog-update[.]xyz (resolved 91.219.236.18) Port: 443 Protocol: tcp ProcessImage: C:\Users\Public\svchost.exe
+
+2026-04-15 14:31:42 EDR-CrowdStrike INFO HIGH SEVERITY DETECTION: "Ransomware behavior — mass file extension change with encryption pattern" Host: FILESRV02 User: backup_admin
+2026-04-15 14:31:44 EDR-CrowdStrike INFO Containment action: Network isolation initiated for FILESRV02
+2026-04-15 14:33:18 helpdesk-ticket[INC0048512] User=mwhitfield@kuhealth.org Type="File access error" Description="Cannot open patient records on shared drive — files showing weird extensions"
+2026-04-15 14:35:02 helpdesk-ticket[INC0048519] User=jchen@kuhealth.org Type="File access error" Description="Same issue — radiology folder all renamed .lockbit3"
+2026-04-15 14:38:11 helpdesk-ticket[INC0048527] User=multiple Type="P1 — possible ransomware" Description="6 ticket within 5 min from across departments. Escalating."

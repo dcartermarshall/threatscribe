@@ -1,0 +1,31 @@
+2026-04-22 17:48:12 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-1842914 reason="None provided" department=billing access_method=normal_workflow
+2026-04-22 17:48:54 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-1842914 reason="None provided" department=billing patient_lastname=SANDBERG access_method=name_search
+2026-04-22 17:49:31 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=lab_results_view patient_mrn=KU-1842914 reason="None provided" patient_lastname=SANDBERG
+2026-04-22 17:50:15 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=clinical_notes_view patient_mrn=KU-1842914 reason="None provided" patient_lastname=SANDBERG note_count=14
+
+2026-04-23 09:14:22 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_search query="celebrity:true" department=billing access_method=advanced_search
+2026-04-23 09:14:48 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-2018442 reason="None provided" department=billing patient_flag=VIP access_method=search_result_click
+2026-04-23 09:15:23 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=clinical_notes_view patient_mrn=KU-2018442 patient_flag=VIP note_count=8
+2026-04-23 09:16:01 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=imaging_view patient_mrn=KU-2018442 patient_flag=VIP study_count=3
+
+2026-04-24 12:38:11 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-1742083 patient_lastname=SANDBERG reason="None provided"
+2026-04-24 12:39:02 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-1882441 patient_lastname=SANDBERG-MILLER reason="None provided"
+2026-04-24 12:39:48 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=clinical_notes_view patient_mrn=KU-1882441 patient_lastname=SANDBERG-MILLER note_count=22
+
+2026-04-25 21:02:48 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=login src_ip=73.142.88.214 src_country=US user_agent="Mozilla/5.0 home_browser" access_method=remote_vpn
+2026-04-25 21:04:12 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_search query="department:emergency date:2026-04-25" department=billing access_method=advanced_search
+2026-04-25 21:04:48 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-3041128 reason="None provided" patient_admit_today=true
+2026-04-25 21:05:22 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=demographic_view patient_mrn=KU-3041128
+2026-04-25 21:05:48 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_search query="Jefferson_County 73142" access_method=advanced_search
+2026-04-25 21:06:14 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-2891244 reason="None provided" patient_zip=64114
+
+2026-04-26 19:42:18 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_search query="lastname:JOHNSON firstname:M" access_method=name_search
+2026-04-26 19:43:01 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-1234567 patient_lastname=JOHNSON reason="None provided"
+2026-04-26 19:43:42 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=patient_record_view patient_mrn=KU-2345678 patient_lastname=JOHNSON reason="None provided"
+2026-04-26 19:44:18 EHR-AUDIT user=ksandberg@kuhealth.org role=billing_specialist action=clinical_notes_view patient_mrn=KU-2345678 patient_lastname=JOHNSON note_keywords="psychiatric,substance,custody"
+
+2026-04-27 11:18:42 DLP-ALERT user=ksandberg@kuhealth.org rule="PHI download — non-billing context" details="Saved file to local OneDrive: 'family_health_notes.docx' size=842KB containing 14 MRN references"
+2026-04-27 11:19:18 DLP-ALERT user=ksandberg@kuhealth.org rule="Personal email exfiltration check" details="Email sent to ksandberg.personal@gmail.com from work account, attachment 'misc.pdf' 1.2MB — content scan shows MRN-pattern strings"
+
+2026-04-27 14:22:18 hr-ticket[HR-2026-0814] type="Anonymous tip" description="Coworker reports K. Sandberg has been talking about looking up family members and a celebrity patient in the system. Forwarded to Compliance and Privacy Officer."
+2026-04-28 08:14:02 compliance-investigation[CI-2026-0044] status="opened" subject=ksandberg@kuhealth.org reason="Suspected unauthorized PHI access — hr-ticket HR-2026-0814 + DLP alerts"

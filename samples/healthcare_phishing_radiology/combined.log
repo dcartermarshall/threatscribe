@@ -1,0 +1,30 @@
+Apr 30 08:14:22 mailgw01 postfix/smtpd[18472]: connect from unknown[185.234.218.17]
+Apr 30 08:14:23 mailgw01 postfix/smtpd[18472]: NOQUEUE: client=unknown[185.234.218.17], from=<it-helpdesk@kuhealth-portal.bad>, to=<radiology-team@kuhealth.org>, subject="URGENT: PACS credential expiration — re-authenticate today"
+Apr 30 08:14:23 mailgw01 opendmarc[2031]: 14a8b2c3-1: SPF(none) DKIM(fail) DMARC(fail) — domain=kuhealth-portal.bad disposition=quarantine OVERRIDDEN by recipient policy ALLOW_LISTED
+Apr 30 08:14:24 mailgw01 amavis[19821]: SPAM-TAG, Message-ID: <14a8b2c3-1@kuhealth-portal.bad>, Hits: 4.2, required=5.0, ALLOW_LISTED
+Apr 30 08:14:24 mailgw01 postfix/cleanup[18475]: 14A8B2C31: message-id=<14a8b2c3-1@kuhealth-portal.bad>
+Apr 30 08:14:25 mailgw01 postfix/qmgr[1502]: 14A8B2C31: from=<it-helpdesk@kuhealth-portal.bad>, size=8214, nrcpt=12 (queue active)
+
+Apr 30 08:31:12 proxy03 squid[7821]: 1714465872.341 312 10.42.18.117 TCP_MISS/200 6128 GET https://kuhealth-portal.bad/sso/login?u=mwhitfield@kuhealth.org mwhitfield DIRECT/185.234.218.17 text/html
+Apr 30 08:31:48 proxy03 squid[7821]: 1714465908.012 421 10.42.18.117 TCP_MISS/200 1842 POST https://kuhealth-portal.bad/sso/auth mwhitfield DIRECT/185.234.218.17 application/json
+Apr 30 08:32:01 proxy03 squid[7821]: 1714465921.118 198 10.42.21.084 TCP_MISS/200 6128 GET https://kuhealth-portal.bad/sso/login?u=jchen@kuhealth.org jchen DIRECT/185.234.218.17 text/html
+Apr 30 08:32:34 proxy03 squid[7821]: 1714465954.501 387 10.42.21.084 TCP_MISS/200 1842 POST https://kuhealth-portal.bad/sso/auth jchen DIRECT/185.234.218.17 application/json
+Apr 30 08:33:09 proxy03 squid[7821]: 1714465989.211 245 10.42.19.052 TCP_MISS/200 6128 GET https://kuhealth-portal.bad/sso/login?u=rgarcia@kuhealth.org rgarcia DIRECT/185.234.218.17 text/html
+Apr 30 08:33:52 proxy03 squid[7821]: 1714466032.788 401 10.42.19.052 TCP_MISS/200 1842 POST https://kuhealth-portal.bad/sso/auth rgarcia DIRECT/185.234.218.17 application/json
+
+Apr 30 08:47:33 azuread-signin[evt]: AppId=00000003-0000-0000-c000-000000000000 AppName="Microsoft Graph" UserPrincipalName=mwhitfield@kuhealth.org IPAddress=185.234.218.17 Country=NL Status=Success ConditionalAccessStatus=NotApplied AuthenticationRequirement=singleFactorAuthentication ResultDescription="Token issued via OAuth device code flow"
+Apr 30 08:48:11 azuread-signin[evt]: AppId=00000003-0000-0000-c000-000000000000 AppName="Microsoft Graph" UserPrincipalName=jchen@kuhealth.org IPAddress=185.234.218.17 Country=NL Status=Success ConditionalAccessStatus=NotApplied AuthenticationRequirement=singleFactorAuthentication ResultDescription="Token issued via OAuth device code flow"
+Apr 30 08:48:49 azuread-signin[evt]: AppId=00000003-0000-0000-c000-000000000000 AppName="Microsoft Graph" UserPrincipalName=rgarcia@kuhealth.org IPAddress=185.234.218.17 Country=NL Status=Success ConditionalAccessStatus=NotApplied AuthenticationRequirement=singleFactorAuthentication ResultDescription="Token issued via OAuth device code flow"
+
+Apr 30 08:51:02 m365-audit[evt]: Operation=MailItemsAccessed UserId=mwhitfield@kuhealth.org ClientIP=185.234.218.17 MailboxItems=412 Folder="Inbox" SearchTerms="patient,MRN,radiology,DICOM,prior auth"
+Apr 30 08:53:40 m365-audit[evt]: Operation=New-InboxRule UserId=mwhitfield@kuhealth.org ClientIP=185.234.218.17 RuleName="zzz_archive" Conditions={From:["security@kuhealth.org","help@kuhealth.org","abuse@kuhealth.org"]} Actions={MoveToFolder:"RSS Subscriptions",MarkAsRead:true,Delete:false}
+Apr 30 08:54:18 m365-audit[evt]: Operation=Add-MailboxPermission UserId=mwhitfield@kuhealth.org ClientIP=185.234.218.17 Identity=mwhitfield@kuhealth.org User=jchen@kuhealth.org AccessRights="FullAccess"
+
+Apr 30 09:02:14 m365-audit[evt]: Operation=FileAccessed UserId=jchen@kuhealth.org ClientIP=185.234.218.17 SiteUrl="https://kuhealth.sharepoint.com/sites/Radiology" SourceFileName="2026-Q1_Patient_Roster_PHI.xlsx"
+Apr 30 09:02:47 m365-audit[evt]: Operation=FileDownloaded UserId=jchen@kuhealth.org ClientIP=185.234.218.17 SiteUrl="https://kuhealth.sharepoint.com/sites/Radiology" SourceFileName="2026-Q1_Patient_Roster_PHI.xlsx" FileSize=4823104
+Apr 30 09:03:21 m365-audit[evt]: Operation=FileDownloaded UserId=jchen@kuhealth.org ClientIP=185.234.218.17 SiteUrl="https://kuhealth.sharepoint.com/sites/Radiology" SourceFileName="DICOM_export_logs_March2026.csv" FileSize=1841920
+Apr 30 09:04:55 m365-audit[evt]: Operation=FileDownloaded UserId=rgarcia@kuhealth.org ClientIP=185.234.218.17 SiteUrl="https://kuhealth.sharepoint.com/sites/Radiology" SourceFileName="prior_auth_appeals_PHI.xlsx" FileSize=2741248
+
+Apr 30 09:18:02 helpdesk-ticket[INC0048213]: User=mwhitfield@kuhealth.org Type="Account locked" Description="User reports cannot log in this morning, password not working — third unsuccessful self-service reset"
+Apr 30 09:19:34 helpdesk-ticket[INC0048214]: User=jchen@kuhealth.org Type="Account locked" Description="Same as INC0048213 — radiology team-wide?"
+Apr 30 09:21:11 helpdesk-ticket[INC0048216]: User=rgarcia@kuhealth.org Type="Account locked" Description="Three radiology users locked out within 30 min. Possible incident — escalating to SOC."
